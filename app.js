@@ -3,6 +3,7 @@
   const READING = window.OLIMPIADA_READING || [];
   const WRITING = window.OLIMPIADA_WRITING || { shortQuestions: [], essays: [] };
   const IDIOMS = window.OLIMPIADA_IDIOMS || [];
+  const REAL2025 = window.OLIMPIADA_2025 || { pages: [], listening: [], writing: {}, reading: [] };
 
   const IDIOM_TYPES = {
     sokdam: { label: "속담 · Maqol", cls: "tag-orta" },
@@ -64,6 +65,17 @@
       quizQuestions: [],
       quizAnswers: {}
     },
+    real2025: {
+      tab: "reading", // reading | writing | listening | scans
+      readingAns: {},
+      listeningAns: {},
+      writingShort: {},
+      essayText: "",
+      selfScores: { content: 10, structure: 6, vocab: 8, style: 4 },
+      checkedReading: false,
+      checkedWriting: false,
+      scanPage: 1
+    },
     audio: {
       speakingKey: null,
       rate: 1.0,
@@ -91,6 +103,7 @@
         state.idioms.starred = saved.idioms.starred || {};
         state.idioms.learned = saved.idioms.learned || {};
       }
+      if (saved.real2025) Object.assign(state.real2025, saved.real2025);
     } catch (e) {
       // ignore storage errors
     }
@@ -107,7 +120,8 @@
           idioms: {
             starred: state.idioms.starred,
             learned: state.idioms.learned
-          }
+          },
+          real2025: state.real2025
         })
       );
     } catch (e) {
@@ -518,30 +532,32 @@
 
         <div class="q-prompt ko">${escapeHtml(q.prompt).replace(/\n/g, "<br>")}</div>
 
-        ${section === "listening" ? renderAudioBar(audioKey, q.script) : ""}
+        ${section === "listening" && q.script ? renderAudioBar(audioKey, q.script) : ""}
+
+        ${q.image ? `<div class="question-fig-wrap"><img src="${escapeHtml(q.image)}" alt="${displayNum}-savol rasmi" loading="lazy" /></div>` : ""}
 
         ${q.passage ? `<div class="passage-box ko">${formatPassage(q.passage)}</div>` : ""}
 
         ${optionsHtml}
 
         <div class="q-footer-tools no-print">
-          ${section === "listening" && !showResult ? `
+          ${section === "listening" && q.script && !showResult ? `
             <button type="button" class="btn-light" data-action="toggle-script" data-target="script-${audioKey}">
               Skriptni ko‘rish / yashirish
             </button>` : ""}
-          ${allowRevealButton ? `
+          ${allowRevealButton && q.answer !== undefined ? `
             <button type="button" class="btn-light" data-action="reveal-answer" data-key="${modeKey}-${section}-${q.id}">
               ${isRevealed ? "Tahlilni yashirish" : "Javob va tahlilni ko‘rish"}
             </button>` : ""}
         </div>
 
-        ${section === "listening" ? `
+        ${section === "listening" && q.script ? `
           <div class="script-box ko ${showScriptNow ? "" : "hidden"}" id="script-${audioKey}">
             <strong>Dialog / Matn skripti:</strong><br>
             ${q.script.map((l) => `<div><strong>${escapeHtml(l.speaker)}:</strong> ${escapeHtml(l.text)}</div>`).join("")}
           </div>` : ""}
 
-        ${showResult || isRevealed ? `
+        ${(showResult || isRevealed) && q.answer !== undefined ? `
           <div class="explanation-box">
             <strong>To‘g‘ri javob: ${circles[q.answer]}</strong> — ${escapeHtml(q.explanation)}
           </div>` : ""}
@@ -842,6 +858,17 @@
             </p>
           </div>
           <button class="btn-warning" data-nav="idioms">Maqol va iboralarni ochish</button>
+        </div>
+
+        <div class="card action-card" style="grid-column: 1 / -1;">
+          <div>
+            <h3>5. 2025-yilgi Asl III Respublika Olimpiadasi (To‘liq 20 sahifa)</h3>
+            <p>
+              2025-yilgi haqiqiy Respublika bosqichi imtihoni: <strong>O‘qish (1–40, 50 ball)</strong> avtomatik tekshiruv va tahlillari bilan,
+              <strong>Yozma ish (15 + 35 ball)</strong> namuna insho bilan, <strong>Tinglash (1–40)</strong> varaqasi hamda barcha 20 ta asl skan sahifa.
+            </p>
+          </div>
+          <button class="btn-secondary" data-nav="real2025">2025 Asl Olimpiadasini ochish</button>
         </div>
       </div>
     `;
@@ -1631,6 +1658,192 @@
     `;
   }
 
+  // ==================== 2025 REAL OLYMPIAD (III) ====================
+  function compute2025ReadingScore() {
+    let score = 0;
+    let correct = 0;
+    REAL2025.reading.forEach((q) => {
+      if (state.real2025.readingAns[q.id] === q.answer) {
+        score += q.points;
+        correct += 1;
+      }
+    });
+    return { score: Number(score.toFixed(1)), correct };
+  }
+
+  function renderReal2025() {
+    const tab = state.real2025.tab;
+    const rDone = Object.keys(state.real2025.readingAns).length;
+    const lDone = Object.keys(state.real2025.listeningAns).length;
+    const rStats = compute2025ReadingScore();
+
+    let bodyHtml = "";
+
+    if (tab === "reading") {
+      const mainQs = REAL2025.reading
+        .map((q) =>
+          renderQuestionCard(
+            { ...q, category: q.category || "O‘qish" },
+            {
+              section: "reading",
+              displayNum: q.id,
+              selectedIndex: state.real2025.readingAns[q.id],
+              showResult: state.real2025.checkedReading,
+              allowRevealButton: !state.real2025.checkedReading,
+              isRevealed: !!state.practice.revealed[`real2025-reading-${q.id}`],
+              modeKey: "real2025"
+            }
+          )
+        )
+        .join("");
+
+      const sidebar = `
+        <div class="card omr-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:14.5px;color:var(--heading);">2025 O‘qish blankasi</strong>
+            <span class="tag tag-orta">${rDone} / 40</span>
+          </div>
+          ${state.real2025.checkedReading ? `
+            <div class="explanation-box" style="margin-top:10px;">
+              <strong>Natija: ${rStats.score} / 50 ball</strong><br>
+              To‘g‘ri javoblar: ${rStats.correct} / 40
+            </div>` : ""}
+          <div class="omr-grid">
+            ${REAL2025.reading
+              .map((q) => {
+                let cls = "omr-cell";
+                const sel = state.real2025.readingAns[q.id];
+                if (state.real2025.checkedReading) {
+                  if (sel === q.answer) cls += " correct";
+                  else if (sel !== undefined) cls += " wrong";
+                } else if (sel !== undefined) {
+                  cls += " answered";
+                }
+                return `<button type="button" class="${cls}" data-action="scroll-q" data-target="qcard-real2025-reading-${q.id}">${q.id}</button>`;
+              })
+              .join("")}
+          </div>
+          <button type="button" class="btn-primary" style="width:100%;margin-bottom:8px;" data-action="r25-check-reading">
+            ${state.real2025.checkedReading ? "Natijani yangilash" : "O‘qish (1–40) ni tekshirish"}
+          </button>
+          <button type="button" class="btn-light" style="width:100%;" data-action="r25-reset-reading">
+            Javoblarni tozalash
+          </button>
+        </div>`;
+
+      bodyHtml = `<div class="workspace-layout"><div>${mainQs}</div><aside class="no-print">${sidebar}</aside></div>`;
+    } else if (tab === "writing") {
+      bodyHtml = `
+        <div class="card info-banner" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <strong>2025-yilgi Yozma ish (50 ball):</strong> 1-savol SMS (15 ball) + 2-savol Insho (35 ball · 600~700자).
+          </div>
+          <button type="button" class="btn-primary btn-sm" data-action="r25-check-writing">
+            ${state.real2025.checkedWriting ? "Namuna javoblarni yashirish" : "1-savolni tekshirish va tahlil"}
+          </button>
+        </div>
+        ${renderShortWritingCard(REAL2025.writing.short, state.real2025.writingShort, state.real2025.checkedWriting, "r25")}
+        ${renderEssayEditor(REAL2025.writing.essay, state.real2025.essayText, state.real2025.selfScores, state.exam.wongoji, "r25", state.real2025.checkedWriting)}
+      `;
+    } else if (tab === "listening") {
+      const lCards = REAL2025.listening
+        .map((q) =>
+          renderQuestionCard(
+            { ...q, category: "2025 Tinglash" },
+            {
+              section: "listening",
+              displayNum: q.id,
+              selectedIndex: state.real2025.listeningAns[q.id],
+              showResult: false,
+              allowRevealButton: false,
+              isRevealed: false,
+              modeKey: "real2025"
+            }
+          )
+        )
+        .join("");
+
+      const lSidebar = `
+        <div class="card omr-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:14.5px;color:var(--heading);">2025 Tinglash blankasi</strong>
+            <span class="tag tag-orta">${lDone} / 40</span>
+          </div>
+          <p style="font-size:12px;color:var(--slate-500);margin:6px 0 0;">
+            Asl papkada 2025-yilgi audio fayl va kalit berilmagan. Agar audiongiz bo‘lsa, shu blankaga belgilab borishingiz mumkin.
+          </p>
+          <div class="omr-grid">
+            ${REAL2025.listening
+              .map((q) => {
+                const cls = state.real2025.listeningAns[q.id] !== undefined ? "omr-cell answered" : "omr-cell";
+                return `<button type="button" class="${cls}" data-action="scroll-q" data-target="qcard-real2025-listening-${q.id}">${q.id}</button>`;
+              })
+              .join("")}
+          </div>
+          <button type="button" class="btn-light" style="width:100%;" data-action="r25-reset-listening">
+            Tinglash javoblarini tozalash
+          </button>
+        </div>`;
+
+      bodyHtml = `
+        <div class="card rules-note" style="margin-top:0;margin-bottom:16px;">
+          <strong>Eslatma:</strong> Siz yuklagan <code>koreys t 2025_files</code> papkasida 1–40 tinglash savollarining rasmli varaqalari bor, lekin audio va kaliti yo‘q.
+          Savollar va 9–11-rasmlar to‘liq ko‘chirildi — audiongiz bo‘lsa shu yerda belgilab yechishingiz mumkin.
+        </div>
+        <div class="workspace-layout"><div>${lCards}</div><aside class="no-print">${lSidebar}</aside></div>`;
+    } else if (tab === "scans") {
+      const pIdx = Math.min(Math.max(1, state.real2025.scanPage), REAL2025.pages.length);
+      const pageObj = REAL2025.pages[pIdx - 1];
+      bodyHtml = `
+        <div class="card scan-viewer-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+            <button type="button" class="btn-light" data-action="r25-scan-prev">← Oldingi sahifa</button>
+            <strong style="color:var(--heading);">${pIdx} / ${REAL2025.pages.length} — ${escapeHtml(pageObj.title)}</strong>
+            <button type="button" class="btn-primary btn-sm" data-action="r25-scan-next">Keyingi sahifa →</button>
+          </div>
+
+          <div class="scan-thumbs no-print">
+            ${REAL2025.pages
+              .map(
+                (p) => `<button type="button" class="chip-btn ${p.num === pIdx ? "active" : ""}" data-action="r25-scan-pick" data-pnum="${p.num}">${p.num}</button>`
+              )
+              .join("")}
+          </div>
+
+          <img class="scan-page-img" src="${escapeHtml(pageObj.src)}" alt="${escapeHtml(pageObj.title)}" />
+        </div>`;
+    }
+
+    return `
+      <div class="card" style="margin-bottom:16px;border-left:5px solid var(--navy-800);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--cobalt-600);">${escapeHtml(REAL2025.meta.korTitle)}</div>
+            <h2 style="margin:2px 0 6px;font-size:20px;color:var(--heading);">${escapeHtml(REAL2025.meta.title)}</h2>
+            <p style="margin:0;font-size:13.5px;color:var(--slate-600);">${escapeHtml(REAL2025.meta.note)}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-tabs no-print">
+        <button type="button" class="sec-tab ${tab === "reading" ? "active" : ""}" data-action="r25-tab" data-tab="reading">
+          2-qism: O‘qish (1–40) <span class="sec-badge">${rDone}/40</span>
+        </button>
+        <button type="button" class="sec-tab ${tab === "writing" ? "active" : ""}" data-action="r25-tab" data-tab="writing">
+          1-qism: Yozma ish (50 ball) <span class="sec-badge">${state.real2025.essayText.length}자</span>
+        </button>
+        <button type="button" class="sec-tab ${tab === "listening" ? "active" : ""}" data-action="r25-tab" data-tab="listening">
+          1-qism: Tinglash (1–40) <span class="sec-badge">${lDone}/40</span>
+        </button>
+        <button type="button" class="sec-tab ${tab === "scans" ? "active" : ""}" data-action="r25-tab" data-tab="scans">
+          Asl sahifalar (20 ta skan)
+        </button>
+      </div>
+
+      ${bodyHtml}
+    `;
+  }
+
   // ==================== RENDER CONTROLLER ====================
   function render() {
     document.querySelectorAll(".nav-btn").forEach((b) => {
@@ -1642,6 +1855,7 @@
     if (state.view === "home") main.innerHTML = renderHome();
     else if (state.view === "exam") main.innerHTML = renderExam();
     else if (state.view === "original") main.innerHTML = renderOriginal();
+    else if (state.view === "real2025") main.innerHTML = renderReal2025();
     else if (state.view === "practice") main.innerHTML = renderPractice();
     else if (state.view === "idioms") main.innerHTML = renderIdioms();
     else if (state.view === "guide") main.innerHTML = renderGuide();
@@ -1709,6 +1923,9 @@
       } else if (mode === "practice") {
         if (section === "listening") state.practice.listeningAns[qid] = idx;
         else state.practice.readingAns[qid] = idx;
+      } else if (mode === "real2025") {
+        if (section === "listening") state.real2025.listeningAns[qid] = idx;
+        else state.real2025.readingAns[qid] = idx;
       }
       saveState();
       render();
@@ -1828,6 +2045,40 @@
         const area = document.getElementById("idioms-results-area");
         if (area) area.innerHTML = renderIdiomsBody();
       }
+    } else if (action === "r25-tab") {
+      state.real2025.tab = actionEl.getAttribute("data-tab");
+      saveState();
+      render();
+    } else if (action === "r25-check-reading") {
+      state.real2025.checkedReading = true;
+      saveState();
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (action === "r25-reset-reading") {
+      state.real2025.readingAns = {};
+      state.real2025.checkedReading = false;
+      saveState();
+      render();
+    } else if (action === "r25-check-writing") {
+      state.real2025.checkedWriting = !state.real2025.checkedWriting;
+      saveState();
+      render();
+    } else if (action === "r25-reset-listening") {
+      state.real2025.listeningAns = {};
+      saveState();
+      render();
+    } else if (action === "r25-scan-prev") {
+      state.real2025.scanPage = Math.max(1, state.real2025.scanPage - 1);
+      saveState();
+      render();
+    } else if (action === "r25-scan-next") {
+      state.real2025.scanPage = Math.min(REAL2025.pages.length, state.real2025.scanPage + 1);
+      saveState();
+      render();
+    } else if (action === "r25-scan-pick") {
+      state.real2025.scanPage = Number(actionEl.getAttribute("data-pnum"));
+      saveState();
+      render();
     }
   });
 
@@ -1845,6 +2096,8 @@
           ? state.exam.writingShort
           : prefix === "original"
           ? state.original.writingShort
+          : prefix === "r25"
+          ? state.real2025.writingShort
           : state.practice.writingShort;
       if (!targetObj[wid]) targetObj[wid] = ["", ""];
       targetObj[wid][bidx] = el.value;
@@ -1854,6 +2107,7 @@
       const eid = el.getAttribute("data-eid");
       const val = el.value;
       if (prefix === "exam") state.exam.essayText = val;
+      else if (prefix === "r25") state.real2025.essayText = val;
       else state.practice.essaysText[eid] = val;
 
       const withSpaces = val.length;
@@ -1879,6 +2133,7 @@
       const field = el.getAttribute("data-field");
       let obj;
       if (prefix === "exam") obj = state.exam.selfScores;
+      else if (prefix === "r25") obj = state.real2025.selfScores;
       else {
         if (!state.practice.essaySelfScores[eid]) {
           state.practice.essaySelfScores[eid] = { content: 10, structure: 6, vocab: 8, style: 4 };
