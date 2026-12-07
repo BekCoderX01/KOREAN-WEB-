@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IV Respublika Koreys Tili Olimpiadasi — Tayyorgarlik va Imtihon Trenajyori</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem("koreys_olimpiada_theme");
+        if (savedTheme === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar no-print">
+      <div class="topbar-inner">
+        <div class="brand" id="go-home-btn" role="button" tabindex="0">
+          <div class="brand-badge">IV</div>
+          <div>
+            <div class="brand-kicker">IV Respublika koreys tili olimpiadasi</div>
+            <h1 class="brand-title">RESPUBLIKA BOSQICHI</h1>
+          </div>
+        </div>
+
+        <nav class="main-nav" aria-label="Asosiy bo'limlar">
+          <button class="nav-btn active" data-view="home">Mezon</button>
+          <button class="nav-btn" data-view="exam">To‘liq Imtihon</button>
+          <button class="nav-btn" data-view="original">Asl Sinov (26)</button>
+          <button class="nav-btn" data-view="practice">Mashqlar</button>
+          <button class="nav-btn" data-view="idioms">Maqol · Ibora</button>
+          <button class="nav-btn" data-view="guide">Qo‘llanma</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <div class="timer-pill hidden" id="global-timer-pill" title="Qolgan vaqt">
+            <span class="timer-dot"></span>
+            <span id="timer-phase-label">1-bosqich</span>
+            <strong id="timer-display">100:00</strong>
+          </div>
+          <button class="btn-outline btn-sm" id="theme-toggle-btn" title="Tungi / Kunduzgi rejim" aria-label="Tungi rejim">🌙 Tungi</button>
+          <button class="btn-outline btn-sm" id="print-btn" title="Chop etish / PDF">Chop etish</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Content -->
+    <main class="main-container" id="main-content">
+      <!-- Rendered by app.js -->
+    </main>
+
+    <!-- Break Modal -->
+    <div class="modal-backdrop hidden" id="break-modal" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-badge">TANAFFUS · 15 DAQIQA</div>
+        <h2>Dastlabki 100 daqiqalik bosqich yakunlandi</h2>
+        <p>
+          Tinglab tushunish (40 ta savol) va Yozma ish (Qisqa savol + Insho) bosqichidan o‘tdingiz.
+          Rasmiy reglamentga ko‘ra <strong>15 daqiqa tanaffus</strong> beriladi, shundan so‘ng
+          <strong>Keyingi 60 daqiqa: O‘qish va grammatika</strong> bosqichi boshlanadi.
+        </p>
+        <div class="break-timer-box">
+          <span>Tanaffus taymeri</span>
+          <strong id="break-timer-display">15:00</strong>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-primary" id="start-reading-phase-btn">Keyingi 60 daqiqani boshlash (O‘qish)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (works offline via file:// without CORS) -->
+  <script src="data-listening.js"></script>
+  <script src="data-writing.js"></script>
+  <script src="data-reading.js"></script>
+  <script src="data-idioms.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
